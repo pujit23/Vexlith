@@ -1,4 +1,6 @@
-# STRATA v0.1.0
+# VEXLITH v0.1.0
+
+Vexlith (formerly Strata)
 
 [![CI](https://github.com/pujit23/strata23/actions/workflows/ci.yml/badge.svg)](https://github.com/pujit23/strata23/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/badge/version-0.1.0-blue.svg)](STRATA_VERSION)

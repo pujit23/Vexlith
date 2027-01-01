@@ -1,6 +1,6 @@
 This describes the repo before the lean-core cleanup (tag `pre-cleanup`).
 
-# STRATA Cleanup Inventory (`cleanup/lean-core`)
+# VEXLITH Cleanup Inventory (`cleanup/lean-core`)
 
 - **Date:** 2026-12-06
 - **Backup Tag:** `pre-cleanup` (`0ec557b03c5bc3d45d422c316f4fa34ff17eebe3`, on `phase-1-kernels-flat`)

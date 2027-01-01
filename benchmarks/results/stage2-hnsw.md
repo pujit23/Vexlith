@@ -1,4 +1,4 @@
-# STRATA Stage 2 HNSW Benchmarks (`WP4`)
+# VEXLITH Stage 2 HNSW Benchmarks (`WP4`)
 
 ## Summary
 

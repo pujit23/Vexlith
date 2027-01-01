@@ -1,4 +1,4 @@
-# STRATA Stage 3 Product Quantization Benchmarks (`WP4`)
+# VEXLITH Stage 3 Product Quantization Benchmarks (`WP4`)
 
 ## Environment & Measurement Conditions
 

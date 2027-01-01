@@ -1,4 +1,4 @@
-# STRATA Stage 4b Segmented Durable Index Measurements & Crash Gate (`WP4`)
+# VEXLITH Stage 4b Segmented Durable Index Measurements & Crash Gate (`WP4`)
 
 ## Environment & Measurement Conditions
 

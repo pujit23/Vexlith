@@ -1,12 +1,12 @@
-# STRATA Design Specification
+# VEXLITH Design Specification
 
-STRATA is a single-node, filter-aware vector database core engineered in Java 25 for high-throughput similarity search with structured metadata filtering and log-structured durability.
+VEXLITH is a single-node, filter-aware vector database core engineered in Java 25 for high-throughput similarity search with structured metadata filtering and log-structured durability.
 
 ---
 
 ## 1. Architecture Overview
 
-STRATA's lean core is organized into two Gradle modules:
+VEXLITH's lean core is organized into two Gradle modules:
 
 1. **`strata-core`**: Vector distance kernels (`VectorDistance` using `jdk.incubator.vector` over `float[]` and `MemorySegment`-vs-`MemorySegment`, plus `ScalarDistance` reference), 64-byte aligned FFM off-heap storage (`OffHeapMemorySegment`), vector indexes (`FlatIndex` exact scan, insert-only `HnswIndex`, and insert-only `PqFlatIndex` using `ProductQuantizer` and `KMeans` over contiguous off-heap storage), evaluation (`RecallMetrics` + JMH/report harnesses), and payload filtering (`Predicate`, `FilterEvaluator`).
 2. **`strata-storage`**: Stage 4a single-file binary WAL (`WalWriter`, `WalReader`, `WalRecovery`, `DurableFlatIndex`, `WalRecordType`) and Stage 4b segmented durability (`SegmentedDurableIndex`, immutable mmap'd `SealedSegment` with tombstones, binary `StorageManifest`, rotated `v2` WAL). Legacy pre-4a interfaces (`WriteAheadLog`, `WalRecord`, `WalRecordTest`, `Segment`, `TombstoneStore`) were removed at Stage 4b WP2.

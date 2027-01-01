@@ -98,9 +98,9 @@ function svgLineChart({ w, h, xLabels, xTitle, yTitle, series, threshold, gateLe
   const cw = w - padL - padR, ch = h - padT - padB;
   const sx = (i) => padL + (i / Math.max(1, xLabels.length - 1)) * cw;
   const sy = (v) => padT + (1 - v) * ch;
-  const gridCol = isLight ? '#C5D1DE' : '#2C4260';
-  const txtCol = isLight ? '#41556B' : '#9FB1C6';
-  const passCol = isLight ? '#007554' : '#009E73';
+  const gridCol = isLight ? '#D4D4D8' : 'rgba(255, 255, 255, 0.14)';
+  const txtCol = isLight ? '#525252' : '#9e9ea9';
+  const passCol = isLight ? '#15803D' : '#7fd579';
 
   let out = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Benchmark recall line chart">`;
   for (const tick of [0, 0.25, 0.5, 0.75, 1.0]) {
@@ -146,8 +146,8 @@ function attachSvgTips(container, tipId) {
 }
 
 function renderHnswSvg(sift, unif, isLight) {
-  const hnswCol = isLight ? '#945B00' : '#E69F00';
-  const unifCol = isLight ? '#7A4B00' : '#D99B26';
+  const hnswCol = isLight ? '#B45309' : '#F59E0B';
+  const unifCol = isLight ? '#92400E' : '#D97706';
   const series = [
     { label: 'HNSW · SIFT1M 100k (solid)', color: hnswCol, dashed: false, width: 2.5, points: sift.rows.map((r) => ({ val: r.tieRecall, row: r, src: sift })) },
     { label: 'HNSW · Uniform 128d fail (dashed)', color: unifCol, dashed: true, width: 2.0, points: unif.rows.map((r) => ({ val: r.tieRecall, row: r, src: unif })) }
@@ -167,9 +167,9 @@ function renderHnswSvg(sift, unif, isLight) {
 }
 
 function renderPqSvg(sweep, isLight) {
-  const c32 = isLight ? '#C46DA0' : '#F0B5D7';
-  const c16 = isLight ? '#993D70' : '#D17FAE';
-  const c8 = isLight ? '#7A2857' : '#B56594';
+  const c32 = isLight ? '#9333EA' : '#e5b8ff';
+  const c16 = isLight ? '#7E22CE' : '#d896ff';
+  const c8 = isLight ? '#581C87' : '#a855f7';
   const rs = [0, 10, 50, 100, 200];
   const byM = (mPq) => rs.map((rVal) => ({ val: sweep.rows.find((x) => x.mPq === mPq && x.r === rVal).plainRecall, row: sweep.rows.find((x) => x.mPq === mPq && x.r === rVal) }));
   const series = [

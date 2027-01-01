@@ -1,4 +1,4 @@
-# STRATA Implementation Status (`v0.1.0`)
+# VEXLITH Implementation Status (`v0.1.0`)
 
 This document records the verified implementation status of every subsystem currently in the repository (`303` passing tests total across `strata-core` (`252`), `strata-storage` (`32`), and `strata-demo` (`19`)).
 

@@ -1,4 +1,4 @@
-# STRATA Stage 1 Baseline Benchmarks
+# VEXLITH Stage 1 Baseline Benchmarks
 
 ## Environment & Measurement Conditions
 

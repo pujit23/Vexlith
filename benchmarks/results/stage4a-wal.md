@@ -1,4 +1,4 @@
-# STRATA Stage 4a Write-Ahead Log Measurements & Crash Gate (`WP4`)
+# VEXLITH Stage 4a Write-Ahead Log Measurements & Crash Gate (`WP4`)
 
 ## Environment & Measurement Conditions
 

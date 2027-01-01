@@ -1,3 +1,4 @@
+import { initIntroView } from '/js/view-intro.js';
 import { initSearchView, refreshSearchRender } from '/js/view-search.js';
 import { initBenchmarksView, refreshBenchmarksCharts } from '/js/view-benchmarks.js';
 import { initMemoryView } from '/js/view-memory.js';
@@ -6,18 +7,18 @@ import { initArchitectureView } from '/js/view-architecture.js';
 
 const TOKEN = document.querySelector('meta[name="strata-token"]')?.content || '';
 const VIEW_META = {
-  search: { title: 'Live Vector Search & 2D Map', badge: 'LIVE', kind: 'live', subtitle: 'Three ways to find the most similar vectors: check all of them, follow a graph, or compare compressed copies.' },
-  benchmarks: { title: 'Recorded Benchmarks', badge: 'RECORDED', kind: 'recorded', subtitle: 'Single-laptop JMH and report measurements from benchmarks/results/*.md.' },
-  memory: { title: 'Memory & PQ Accounting', badge: 'LIVE', kind: 'live', subtitle: 'Real off-heap footprint comparisons and 100-query codes-only vs re-ranked recall.' },
-  durability: { title: 'Durability Lab', badge: 'LIVE', kind: 'live', subtitle: 'Interactive WAL, sealed segment, torn-tail, and child-JVM kill recovery.' },
-  architecture: { title: 'Architecture & Known Limits', badge: 'DOCS', kind: 'docs', subtitle: 'Module boundaries, shipped components, unbuilt stages, and documented limits.' }
+  intro: { title: 'VEXLITH', badge: 'LIVE', kind: 'live', subtitle: 'Single-node Java 25 vector engine.' },
+  search: { title: 'Search', badge: 'LIVE', kind: 'live', subtitle: 'Three ways to find the most similar vectors: check all of them, follow a graph, or compare compressed copies.' },
+  benchmarks: { title: 'Benchmarks', badge: 'RECORDED', kind: 'recorded', subtitle: 'Single-laptop JMH and report measurements from benchmarks/results/*.md.' },
+  memory: { title: 'Memory', badge: 'LIVE', kind: 'live', subtitle: 'Real off-heap footprint comparisons and 100-query codes-only vs re-ranked recall.' },
+  durability: { title: 'Durability Lab', badge: 'LIVE', kind: 'live', subtitle: 'Interactive WAL, sealed immutable segments, torn-tail recovery, and child-JVM process kill.' },
+  architecture: { title: 'Architecture', badge: 'DOCS', kind: 'docs', subtitle: 'Six implemented layers from math primitives to durable disk, plus explicit V1 exclusions.' }
 };
 
-let statusReady = false;
 let lastStatus = null;
 let engineStats = null;
 let searchBooted = false;
-let currentView = 'search';
+let currentView = 'intro';
 let pollTimer = null;
 
 async function apiGet(path) {
@@ -25,7 +26,7 @@ async function apiGet(path) {
   try {
     res = await fetch(path, { headers: { 'Accept': 'application/json' } });
   } catch (netErr) {
-    console.error(`STRATA network error requesting ${path}:`, netErr);
+    console.error(`VEXLITH network error requesting ${path}:`, netErr);
     const err = new Error('The local demo server is unreachable.');
     err.isNetwork = true;
     throw err;
@@ -49,18 +50,19 @@ function currentEffectiveTheme() {
   return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
 }
 
-function syncThemeButton() {
-  const btn = document.getElementById('btn-theme');
+function syncThemeButtons() {
   const dark = currentEffectiveTheme() === 'dark';
-  btn.setAttribute('aria-pressed', String(!dark));
-  btn.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+  document.querySelectorAll('.btn-theme-toggle').forEach((btn) => {
+    btn.setAttribute('aria-pressed', String(!dark));
+    btn.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+  });
 }
 
 function toggleTheme() {
   const next = currentEffectiveTheme() === 'dark' ? 'light' : 'dark';
   getSchemeMeta().content = next;
   try { localStorage.setItem('strata-scheme', next); } catch (_) {}
-  syncThemeButton();
+  syncThemeButtons();
   refreshSearchRender();
   refreshBenchmarksCharts();
 }
@@ -74,8 +76,9 @@ function togglePresent() {
 }
 
 function selectView(viewId) {
-  const key = VIEW_META[viewId] ? viewId : 'search';
+  const key = VIEW_META[viewId] ? viewId : 'intro';
   currentView = key;
+  document.documentElement.dataset.view = key;
   const meta = VIEW_META[key];
   document.querySelectorAll('.stratum-btn').forEach((btn) => {
     const active = btn.dataset.view === key;
@@ -89,28 +92,33 @@ function selectView(viewId) {
   badge.className = `badge badge-kind-${meta.kind}`;
   const shapeCls = meta.kind === 'live' ? 'b-dot' : (meta.kind === 'recorded' ? 'b-ring' : 'b-box');
   badge.replaceChildren(Object.assign(document.createElement('span'), { className: shapeCls }), document.createTextNode(meta.badge));
-  document.title = `${meta.title} | STRATA`;
+  document.title = key === 'intro' ? 'VEXLITH' : `${meta.title} | VEXLITH`;
 
   for (const v of Object.keys(VIEW_META)) {
     const el = document.getElementById(`view-${v}`);
     if (el) el.hidden = v !== key;
   }
-  if (key === 'search') refreshSearchRender();
+  if (key === 'intro') initIntroView({ onNavigate: (t) => { window.location.hash = t; selectView(t); }, onToggleTheme: toggleTheme });
+  else if (key === 'search') refreshSearchRender();
   else if (key === 'benchmarks') initBenchmarksView({ apiGet });
   else if (key === 'memory') initMemoryView({ apiGet, getLastStatus: () => lastStatus });
   else if (key === 'durability') initDurabilityView({ apiGet, token: TOKEN });
   else if (key === 'architecture') initArchitectureView();
+  syncThemeButtons();
 }
 
 async function pollStatus() {
   if (pollTimer !== null) { window.clearTimeout(pollTimer); pollTimer = null; }
   const banner = document.getElementById('loading-banner');
   const loadingText = document.getElementById('loading-text');
+  const engineStateEl = document.getElementById('meta-phase').parentElement;
   try {
     const st = await apiGet('/api/status');
     lastStatus = st;
     banner.classList.remove('is-error');
     document.getElementById('meta-phase').textContent = st.phase;
+    engineStateEl.classList.toggle('is-ready', Boolean(st.ready));
+    engineStateEl.classList.toggle('is-offline', st.phase === 'FAILED');
     document.getElementById('meta-n').textContent = Number(st.n).toLocaleString('en-US');
     document.getElementById('meta-train').textContent = Number(st.trainSize).toLocaleString('en-US');
     document.getElementById('meta-simd').textContent = `${st.simdBits}-bit`;
@@ -129,14 +137,12 @@ async function pollStatus() {
       return;
     }
     if (!st.ready) {
-      statusReady = false;
       banner.hidden = false;
-      loadingText.textContent = `Loading SIFT engine: ${st.phase} (${(st.phaseElapsedMs / 1000).toFixed(1)}s) — Benchmarks and Architecture are ready to view now.`;
+      loadingText.textContent = `Loading SIFT engine: ${st.phase} (${(st.phaseElapsedMs / 1000).toFixed(1)}s) — Intro, Benchmarks, and Architecture are ready now.`;
       pollTimer = window.setTimeout(pollStatus, 400);
       return;
     }
     banner.hidden = true;
-    statusReady = true;
     if (!searchBooted) {
       searchBooted = true;
       engineStats = await apiGet('/api/stats');
@@ -145,8 +151,9 @@ async function pollStatus() {
     if (currentView === 'memory') initMemoryView({ apiGet, getLastStatus: () => lastStatus });
     pollTimer = window.setTimeout(pollStatus, 5000);
   } catch (err) {
-    statusReady = false;
     document.getElementById('meta-phase').textContent = err.isNetwork ? 'OFFLINE' : 'ERROR';
+    engineStateEl.classList.remove('is-ready');
+    engineStateEl.classList.add('is-offline');
     banner.hidden = false;
     banner.classList.add('is-error');
     loadingText.textContent = err.isNetwork
@@ -178,15 +185,23 @@ export function applyRowOrder(tbody, orderedNodes, prevTop) {
 }
 
 export function pcaPalette() {
-  const scheme = document.querySelector('meta[name="color-scheme"]')?.content || 'dark';
-  const isLight = scheme === 'light' || (scheme === 'light dark' && window.matchMedia('(prefers-color-scheme: light)').matches);
+  const isLight = currentEffectiveTheme() === 'light';
   return isLight
-    ? { bg: '#F4F7FA', surf: '#FFFFFF', grid: '#C5D1DE', muted: '#41556B', text: '#0F1B2A', flat: '#00669E', hnsw: '#945B00', pq: '#993D70', fail: '#B84200' }
-    : { bg: '#0F1B2A', surf: '#172538', grid: '#2C4260', muted: '#9FB1C6', text: '#E9EFF6', flat: '#56B4E9', hnsw: '#E69F00', pq: '#CC79A7', fail: '#FF7B72' };
+    ? { bg: '#FFFFFF', surf: '#F4F5F7', grid: '#D4D4D8', muted: '#525252', text: '#0d0d0d', accent: '#0000ff', flat: '#0F766E', hnsw: '#B45309', pq: '#7E22CE', fail: '#DC2626' }
+    : { bg: '#0d0d0d', surf: '#161616', grid: '#252525', muted: '#9e9ea9', text: '#ffffff', accent: '#8b8bfe', flat: '#2DD4BF', hnsw: '#F59E0B', pq: '#d896ff', fail: '#F87171' };
 }
 
+window.addEventListener('storage', (e) => {
+  if (e.key === 'strata-scheme' && (e.newValue === 'light' || e.newValue === 'dark')) {
+    getSchemeMeta().content = e.newValue;
+    syncThemeButtons();
+    refreshSearchRender();
+    refreshBenchmarksCharts();
+  }
+});
+
 document.addEventListener('DOMContentLoaded', () => {
-  syncThemeButton();
+  syncThemeButtons();
   document.getElementById('btn-theme').addEventListener('click', toggleTheme);
   document.getElementById('btn-present').addEventListener('click', togglePresent);
   document.querySelectorAll('.stratum-btn').forEach((btn) => {
@@ -201,6 +216,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if ((e.key === 'p' || e.key === 'P') && !e.ctrlKey && !e.metaKey && !e.altKey) togglePresent();
   });
   const initialHash = window.location.hash.replace('#', '');
-  selectView(initialHash || 'search');
+  selectView(initialHash || 'intro');
   pollStatus();
 });

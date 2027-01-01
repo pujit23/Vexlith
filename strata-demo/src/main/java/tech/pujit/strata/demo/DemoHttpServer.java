@@ -30,16 +30,19 @@ public final class DemoHttpServer implements AutoCloseable {
         Map.entry("/index.html", "static/index.html"),
         Map.entry("/css/app.css", "static/css/app.css"),
         Map.entry("/js/app.js", "static/js/app.js"),
+        Map.entry("/js/view-intro.js", "static/js/view-intro.js"),
         Map.entry("/js/view-search.js", "static/js/view-search.js"),
         Map.entry("/js/view-benchmarks.js", "static/js/view-benchmarks.js"),
         Map.entry("/js/view-memory.js", "static/js/view-memory.js"),
         Map.entry("/js/view-durability.js", "static/js/view-durability.js"),
         Map.entry("/js/view-architecture.js", "static/js/view-architecture.js"),
         Map.entry("/fonts/Fraunces-SemiBold.woff2", "static/fonts/Fraunces-SemiBold.woff2"),
+        Map.entry("/fonts/Cinzel-Variable.woff2", "static/fonts/Cinzel-Variable.woff2"),
         Map.entry("/fonts/IBMPlexSans-Regular.woff2", "static/fonts/IBMPlexSans-Regular.woff2"),
         Map.entry("/fonts/IBMPlexSans-Medium.woff2", "static/fonts/IBMPlexSans-Medium.woff2"),
         Map.entry("/fonts/IBMPlexSans-SemiBold.woff2", "static/fonts/IBMPlexSans-SemiBold.woff2"),
-        Map.entry("/fonts/OFL.txt", "static/fonts/OFL.txt")
+        Map.entry("/fonts/OFL.txt", "static/fonts/OFL.txt"),
+        Map.entry("/images/atlas-sphere.png", "static/images/atlas-sphere.png")
     );
 
     private final DemoEngine engine;
@@ -143,6 +146,7 @@ public final class DemoHttpServer implements AutoCloseable {
         if (path.endsWith(".css")) return "text/css; charset=utf-8";
         if (path.endsWith(".js")) return "text/javascript; charset=utf-8";
         if (path.endsWith(".woff2")) return "font/woff2";
+        if (path.endsWith(".png")) return "image/png";
         if (path.endsWith(".txt")) return "text/plain; charset=utf-8";
         return "application/octet-stream";
     }

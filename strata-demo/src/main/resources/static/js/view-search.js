@@ -209,10 +209,15 @@ function computeBounds() {
   return { minX: minX - dx * pad, maxX: maxX + dx * pad, minY: minY - dy * pad, maxY: maxY + dy * pad };
 }
 
+function makeScale(b, w, h) {
+  return [
+    (x) => ((x - b.minX) / (b.maxX - b.minX)) * (w - 28) + 14,
+    (y) => h - (((y - b.minY) / (b.maxY - b.minY)) * (h - 28) + 14)
+  ];
+}
+
 function findNearestPlotted(mx, my, w, h) {
-  const b = computeBounds();
-  const sx = (x) => ((x - b.minX) / (b.maxX - b.minX)) * (w - 28) + 14;
-  const sy = (y) => h - (((y - b.minY) / (b.maxY - b.minY)) * (h - 28) + 14);
+  const [sx, sy] = makeScale(computeBounds(), w, h);
   const cands = [{ id: null, pca: lastSearch.queryPca, label: `Query #${lastSearch.queryId}` }];
   for (const [lbl, m] of [['Flat', lastSearch.flat], ['HNSW', lastSearch.hnsw], ['PQ', lastSearch.pqRerank]]) {
     for (const r of m.results) if (r.pca) cands.push({ id: r.id, pca: r.pca, label: `${lbl} #${r.id}` });
@@ -225,18 +230,18 @@ function findNearestPlotted(mx, my, w, h) {
   return best;
 }
 
-function drawTag(g, x, y, dy, text, fg, bg, w, h) {
-  g.font = '600 11px "IBM Plex Sans", sans-serif';
+function drawCalloutRay(g, qx, qy, x, y, dy, text, col, bg, w, h, dashed) {
+  g.save();
+  if (dashed) g.setLineDash([5, 4]);
+  g.strokeStyle = col; g.lineWidth = 1.4;
+  g.beginPath(); g.moveTo(qx, qy); g.lineTo(x, y); g.stroke();
+  g.restore();
+  g.font = '600 11px "IBM Plex Mono", monospace';
   const tw = g.measureText(text).width + 10;
-  const tx = Math.max(6, Math.min(w - tw - 6, x + 10));
-  const ty = Math.max(18, Math.min(h - 8, y + dy));
-  g.fillStyle = bg;
-  g.strokeStyle = fg;
-  g.lineWidth = 1.2;
-  g.fillRect(tx, ty - 13, tw, 17);
-  g.strokeRect(tx, ty - 13, tw, 17);
-  g.fillStyle = fg;
-  g.fillText(text, tx + 5, ty - 1);
+  const tx = Math.max(6, Math.min(w - tw - 6, x + 10)), ty = Math.max(18, Math.min(h - 8, y + dy));
+  g.fillStyle = bg; g.strokeStyle = col; g.lineWidth = 1.2;
+  g.fillRect(tx, ty - 13, tw, 17); g.strokeRect(tx, ty - 13, tw, 17);
+  g.fillStyle = col; g.fillText(text, tx + 5, ty - 1);
 }
 
 function drawPcaCanvas() {
@@ -244,32 +249,23 @@ function drawPcaCanvas() {
   const w = canvas.parentElement.clientWidth, h = canvas.parentElement.clientHeight;
   if (!w || !h || !pcaData) return;
   const dpr = window.devicePixelRatio || 1;
-  canvas.width = Math.round(w * dpr);
-  canvas.height = Math.round(h * dpr);
+  canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
   const g = canvas.getContext('2d');
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const pal = pcaPalette();
-
-  g.fillStyle = pal.bg;
-  g.fillRect(0, 0, w, h);
+  g.fillStyle = pal.bg; g.fillRect(0, 0, w, h);
   const b = computeBounds();
-  const sx = (x) => ((x - b.minX) / (b.maxX - b.minX)) * (w - 28) + 14;
-  const sy = (y) => h - (((y - b.minY) / (b.maxY - b.minY)) * (h - 28) + 14);
-
-  g.strokeStyle = pal.grid;
-  g.lineWidth = 1;
+  const [sx, sy] = makeScale(b, w, h);
+  g.strokeStyle = pal.grid; g.lineWidth = 1;
   if (b.minX < 0 && b.maxX > 0) { const x0 = sx(0); g.beginPath(); g.moveTo(x0, 8); g.lineTo(x0, h - 8); g.stroke(); }
   if (b.minY < 0 && b.maxY > 0) { const y0 = sy(0); g.beginPath(); g.moveTo(8, y0); g.lineTo(w - 8, y0); g.stroke(); }
-
-  g.globalAlpha = zoomToNeighbors ? 0.35 : 0.25;
-  g.fillStyle = pal.muted;
+  g.globalAlpha = zoomToNeighbors ? 0.35 : 0.25; g.fillStyle = pal.muted;
   for (const pt of pcaData.points) {
     const px = sx(pt[0]), py = sy(pt[1]);
     if (px >= 0 && px <= w && py >= 0 && py <= h) g.fillRect(px - 1, py - 1, zoomToNeighbors ? 3 : 2.2, zoomToNeighbors ? 3 : 2.2);
   }
   g.globalAlpha = 1;
   if (!lastSearch) return;
-
   const base = document.documentElement.dataset.present === 'true' ? 6.5 : 5.5;
   const mark = (x, y, shape, col, sz, stroke) => {
     g.beginPath();
@@ -279,16 +275,17 @@ function drawPcaCanvas() {
     else { g.moveTo(x, y - sz); g.lineTo(x + sz, y); g.lineTo(x, y + sz); g.lineTo(x - sz, y); g.closePath(); }
     if (stroke) { g.strokeStyle = col; g.lineWidth = 2; g.stroke(); } else { g.fillStyle = col; g.fill(); }
   };
-
   for (const r of lastSearch.flat.results) if (r.pca) mark(sx(r.pca[0]), sy(r.pca[1]), 'square', pal.flat, base + 3.5 + (r.id === hoveredId ? 2 : 0), true);
   for (const r of lastSearch.hnsw.results) if (r.pca) mark(sx(r.pca[0]), sy(r.pca[1]), 'triangle', pal.hnsw, base + 0.5 + (r.id === hoveredId ? 2 : 0), false);
   for (const r of lastSearch.pqRerank.results) if (r.pca) mark(sx(r.pca[0]), sy(r.pca[1]), 'circle', pal.pq, base - 2.2 + (r.id === hoveredId ? 2 : 0), false);
-  mark(sx(lastSearch.queryPca[0]), sy(lastSearch.queryPca[1]), 'diamond', pal.text, base + 3, false);
-
-  const hGot = new Set(lastSearch.hnsw.results.map((r) => r.id));
-  const pGot = new Set(lastSearch.pqRerank.results.map((r) => r.id));
-  const missed = lastSearch.flat.results.find((r) => r.pca && (!hGot.has(r.id) || !pGot.has(r.id)));
-  const extra = [...lastSearch.hnsw.results, ...lastSearch.pqRerank.results].find((r) => r.pca && r.differsFromExact);
-  if (missed) drawTag(g, sx(missed.pca[0]), sy(missed.pca[1]), -8, `Missed #${missed.id}`, pal.flat, pal.surf, w, h);
-  if (extra) drawTag(g, sx(extra.pca[0]), sy(extra.pca[1]), 18, `Extra #${extra.id}`, pal.fail, pal.surf, w, h);
+  const qx = sx(lastSearch.queryPca[0]), qy = sy(lastSearch.queryPca[1]);
+  const hGot = new Set(lastSearch.hnsw.results.map((r) => r.id)), pGot = new Set(lastSearch.pqRerank.results.map((r) => r.id));
+  const pMiss = lastSearch.flat.results.find((r) => r.pca && !pGot.has(r.id));
+  const hMiss = lastSearch.flat.results.find((r) => r.pca && !hGot.has(r.id));
+  const missed = pMiss || hMiss;
+  const missLabel = pMiss ? `PQ missed #${pMiss.id}` : (hMiss ? `HNSW missed #${hMiss.id}` : '');
+  const extra = [...lastSearch.pqRerank.results, ...lastSearch.hnsw.results].find((r) => r.pca && r.differsFromExact);
+  if (missed) drawCalloutRay(g, qx, qy, sx(missed.pca[0]), sy(missed.pca[1]), -8, missLabel, pal.flat, pal.surf, w, h, false);
+  if (extra) drawCalloutRay(g, qx, qy, sx(extra.pca[0]), sy(extra.pca[1]), 18, `Extra #${extra.id}`, pal.fail, pal.surf, w, h, true);
+  mark(qx, qy, 'diamond', pal.accent || pal.text, base + 3.2, false);
 }
